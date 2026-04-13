@@ -39,6 +39,16 @@ def open_cpu_window(parent, go_back):
     canvas.create_window((0, 0), window=scrollable_frame, anchor="nw")
     canvas.configure(yscrollcommand=scrollbar.set)
 
+    def _on_mousewheel(event):
+        canvas.yview_scroll(int(-1 * (event.delta / 120)), "units")
+
+    # Windows & Mac
+    canvas.bind_all("<MouseWheel>", _on_mousewheel)
+
+    # Linux (optional but good)
+    canvas.bind_all("<Button-4>", lambda e: canvas.yview_scroll(-1, "units"))
+    canvas.bind_all("<Button-5>", lambda e: canvas.yview_scroll(1, "units"))
+    
     # ------------------ Algorithm ------------------
     tk.Label(scrollable_frame, text="Select Algorithm:", font=header_font).pack(pady=5)
     algo = ttk.Combobox(
