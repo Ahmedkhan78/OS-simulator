@@ -1,4 +1,4 @@
-# README.txtREADME.txtCPU Scheduling Simulator
+# CPU Scheduling Simulator
 
 Features:
 
