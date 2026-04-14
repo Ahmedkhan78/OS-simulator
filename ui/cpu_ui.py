@@ -214,4 +214,4 @@ def open_cpu_window(parent, go_back):
             messagebox.showerror("Error", str(e))
 
     tk.Button(center_wrapper, text="Run",
-              bg="#2196F3", fg="white", width=20, command=run).pack(pady=15)
+              bg="#4CAF50", fg="white", width=20, command=run).pack(pady=15)

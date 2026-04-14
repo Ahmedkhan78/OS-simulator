@@ -11,7 +11,10 @@ def open_memory_window(parent, go_back):
 
     win = parent
 
-    tk.Button(win, text="⬅ Back", command=go_back).pack(anchor="w", padx=10, pady=5)
+    default_font = ("Helvetica", 11)
+
+    tk.Button(win, text="⬅ Back", font=default_font,
+              bg="#888", fg="white", command=go_back).pack(anchor="w", padx=10, pady=5)
     tk.Label(win, text="Memory Management", font=("Arial", 18, "bold")).pack(pady=10)
 
     # ------------------ Algorithm ------------------
@@ -95,4 +98,5 @@ def open_memory_window(parent, go_back):
         except Exception as e:
             messagebox.showerror("Error", str(e))
 
-    tk.Button(win, text="Run", command=run, bg="blue", fg="white").pack(pady=10)
+    tk.Button(win, text="Run",
+              bg="#4CAF50", fg="white", width=20, command=run).pack(pady=10)
