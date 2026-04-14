@@ -1,5 +1,3 @@
-import tkinter as tk
-
 def draw_gantt(canvas, timeline):
     canvas.delete("all")
 
@@ -8,14 +6,52 @@ def draw_gantt(canvas, timeline):
     height = 40
     scale = 20
 
+    if not timeline:
+        return
+
     for pid, start, end in timeline:
-        width = (end - start) * scale
+        width = max((end - start) * scale, 2)
 
-        canvas.create_rectangle(x, y, x + width, y + height, fill="skyblue")
-        canvas.create_text(x + width/2, y + height/2, text=f"P{pid}")
+        # ================= LABEL =================
+        if pid == "IDLE":
+            label = "IDLE"
+            color = "gray"
+        elif pid == "CS":
+            label = "CS"
+            color = "orange"
+        else:
+            label = f"P{pid}"
+            color = "skyblue"
 
-        canvas.create_text(x, y + height + 10, text=str(start))
+        # ================= RECT =================
+        canvas.create_rectangle(
+            x, y,
+            x + width, y + height,
+            fill=color,
+            outline="black"
+        )
+
+        canvas.create_text(
+            x + width / 2,
+            y + height / 2,
+            text=label,
+            font=("Arial", 10, "bold")
+        )
+
+        # ================= START TIME =================
+        canvas.create_text(
+            x,
+            y + height + 10,
+            text=str(start),
+            font=("Arial", 9)
+        )
 
         x += width
 
-    canvas.create_text(x, y + height + 10, text=str(timeline[-1][2]))
+    # ================= END TIME =================
+    canvas.create_text(
+        x,
+        y + height + 10,
+        text=str(timeline[-1][2]),
+        font=("Arial", 9)
+    )

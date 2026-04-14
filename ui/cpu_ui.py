@@ -1,9 +1,12 @@
 import tkinter as tk
 from tkinter import ttk, messagebox
 
-from algorithms.cpu import fcfs, sjf, priority_scheduling, round_robin
+from algorithms.cpu import fcfs, sjf, priority_scheduling, round_robin, srtf, priority_preemptive, mlq, mlfq
 from utils.gantt import draw_gantt
 from utils.cpu_scheduling_data import fcfs_data, sjf_data, priority_data, rr_data
+from utils.metrics import calculate_metrics
+from utils.context_switch import apply_context_switch, recompute_metrics, cpu_utilization
+
 
 
 def open_cpu_window(parent, go_back):
@@ -72,13 +75,14 @@ def open_cpu_window(parent, go_back):
 
     algo = ttk.Combobox(
         center_wrapper,
-        values=["FCFS", "SJF", "Priority", "Round Robin"],
+        values=["FCFS", "SJF", "Priority", "Round Robin", "SRTF", "Priority (Preemptive)", "MLQ", "MLFQ"],
         state="readonly",
         font=default_font,
         width=20
     )
     algo.pack(pady=5)
     algo.current(0)
+    
 
     tk.Label(center_wrapper, text="Processes Table:", font=header_font).pack(pady=5)
 
@@ -146,6 +150,15 @@ def open_cpu_window(parent, go_back):
             fill_table(rr_data)
             quantum_entry.delete(0, tk.END)
             quantum_entry.insert(0, "2")
+        elif selected == "SRTF":
+            fill_table(sjf_data)  # SRTF has same inputs as SJF
+            quantum_entry.delete(0, tk.END)
+        elif selected == "Priority (Preemptive)":
+            fill_table(priority_data)
+        elif selected == "MLQ":
+            fill_table(priority_data)
+        elif selected == "MLFQ":
+            fill_table(priority_data)
 
     algo.bind("<<ComboboxSelected>>", on_algo_change)
 
@@ -154,6 +167,12 @@ def open_cpu_window(parent, go_back):
 
     tk.Label(center_wrapper, text="Time Quantum (RR only):",
              font=header_font).pack(pady=5)
+    tk.Label(center_wrapper, text="Context Switch (CS):",
+         font=header_font).pack(pady=5)
+
+    cs_entry = tk.Entry(center_wrapper, justify="center", width=10)
+    cs_entry.pack(pady=5)
+    cs_entry.insert(0, "0")
 
     quantum_entry = tk.Entry(center_wrapper, justify="center", width=10)
     quantum_entry.pack(pady=5)
@@ -185,28 +204,70 @@ def open_cpu_window(parent, go_back):
             processes = parse_inputs()
             selected = algo.get()
 
+            try:
+                cs = int(cs_entry.get())
+            except:
+                cs = 0
+
+            # ================= ALGO =================
             if selected == "FCFS":
                 result, timeline = fcfs(processes)
+
             elif selected == "SJF":
                 result, timeline = sjf(processes)
+
             elif selected == "Priority":
                 result, timeline = priority_scheduling(processes)
+
             elif selected == "Round Robin":
                 q = int(quantum_entry.get())
                 result, timeline = round_robin(processes, q)
 
+            elif selected == "SRTF":
+                result, timeline = srtf(processes)
+
+            elif selected == "Priority (Preemptive)":
+                result, timeline = priority_preemptive(processes)
+
+            elif selected == "MLQ":
+                result, timeline = mlq(processes)
+
+            elif selected == "MLFQ":
+                result, timeline = mlfq(processes)
+
+            else:
+                raise ValueError("Invalid Algorithm Selected")
+
+            # ================= CONTEXT SWITCH (SAFE) =================
+            if cs > 0:
+                timeline = apply_context_switch(timeline, cs)
+                result = recompute_metrics(result, timeline)
+
+            # ================= METRICS =================
+            cpu_util, throughput = calculate_metrics(result, timeline)
+
+            # ================= OUTPUT =================
             output.delete("1.0", tk.END)
 
-            total_wt = total_tat = 0
+            total_wt = 0
+            total_tat = 0
+
             for p in result:
-                output.insert(tk.END,
-                              f"P{p['id']}  CT={p['ct']}  WT={p['wt']}  TAT={p['tat']}\n")
+                output.insert(
+                    tk.END,
+                    f"P{p['id']}  CT={p['ct']}  WT={p['wt']}  TAT={p['tat']}\n"
+                )
                 total_wt += p['wt']
                 total_tat += p['tat']
 
             n = len(result)
-            output.insert(tk.END, f"\nAvg WT = {total_wt/n:.2f}")
-            output.insert(tk.END, f"\nAvg TAT = {total_tat/n:.2f}")
+
+            if n > 0:
+                output.insert(tk.END, f"\nAvg WT = {total_wt/n:.2f}")
+                output.insert(tk.END, f"\nAvg TAT = {total_tat/n:.2f}")
+
+            output.insert(tk.END, f"\nCPU Utilization = {cpu_util:.2f}%")
+            output.insert(tk.END, f"\nThroughput = {throughput:.3f}")
 
             draw_gantt(gantt_canvas, timeline)
 
