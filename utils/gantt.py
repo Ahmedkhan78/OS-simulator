@@ -55,3 +55,4 @@ def draw_gantt(canvas, timeline):
         text=str(timeline[-1][2]),
         font=("Arial", 9)
     )
+    canvas.config(scrollregion=canvas.bbox("all"))

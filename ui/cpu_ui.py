@@ -3,8 +3,7 @@ from tkinter import ttk, messagebox
 
 from algorithms.cpu import fcfs, sjf, priority_scheduling, round_robin, srtf, priority_preemptive, mlq, mlfq
 from utils.gantt import draw_gantt
-from utils.cpu_scheduling_data import fcfs_data, sjf_data, priority_data, rr_data
-from utils.metrics import calculate_metrics
+from utils.random_data import generate_random_processes
 from utils.context_switch import apply_context_switch, recompute_metrics, cpu_utilization
 
 
@@ -140,25 +139,14 @@ def open_cpu_window(parent, go_back):
 
     def on_algo_change(event):
         selected = algo.get()
-        if selected == "FCFS":
-            fill_table(fcfs_data)
-        elif selected == "SJF":
-            fill_table(sjf_data)
-        elif selected == "Priority":
-            fill_table(priority_data)
-        elif selected == "Round Robin":
-            fill_table(rr_data)
+        
+        
+        fill_table(generate_random_processes(4, selected))
+
+        if selected == "Round Robin":
             quantum_entry.delete(0, tk.END)
             quantum_entry.insert(0, "2")
-        elif selected == "SRTF":
-            fill_table(sjf_data)  # SRTF has same inputs as SJF
-            quantum_entry.delete(0, tk.END)
-        elif selected == "Priority (Preemptive)":
-            fill_table(priority_data)
-        elif selected == "MLQ":
-            fill_table(priority_data)
-        elif selected == "MLFQ":
-            fill_table(priority_data)
+    fill_table(generate_random_processes(4, "FCFS"))
 
     algo.bind("<<ComboboxSelected>>", on_algo_change)
 
@@ -167,23 +155,41 @@ def open_cpu_window(parent, go_back):
 
     tk.Label(center_wrapper, text="Time Quantum (RR only):",
              font=header_font).pack(pady=5)
+    quantum_entry = tk.Entry(center_wrapper, justify="left", width=10)
+    quantum_entry.pack(pady=5)
     tk.Label(center_wrapper, text="Context Switch (CS):",
          font=header_font).pack(pady=5)
 
-    cs_entry = tk.Entry(center_wrapper, justify="center", width=10)
+    cs_entry = tk.Entry(center_wrapper, justify="left", width=10)
     cs_entry.pack(pady=5)
     cs_entry.insert(0, "0")
 
-    quantum_entry = tk.Entry(center_wrapper, justify="center", width=10)
-    quantum_entry.pack(pady=5)
 
     output = tk.Text(center_wrapper, height=10, width=80)
     output.pack(pady=10)
 
-    gantt_canvas = tk.Canvas(center_wrapper, height=150, width=700, bg="#e6e6e6")
-    gantt_canvas.pack(pady=10)
+    gantt_frame = tk.Frame(center_wrapper)
+    gantt_frame.pack(fill="x", pady=10)
 
-    fill_table(fcfs_data)
+    gantt_canvas = tk.Canvas(gantt_frame, height=150, bg="#e6e6e6")
+    gantt_canvas.pack(side="top", fill="x", expand=True)
+
+
+    gantt_scroll = tk.Scrollbar(gantt_frame, orient="horizontal", command=gantt_canvas.xview)
+    gantt_scroll.pack(side="bottom", fill="x")
+
+    gantt_canvas.configure(xscrollcommand=gantt_scroll.set)
+
+    def _on_shift_mousewheel(event):
+        gantt_canvas.xview_scroll(int(-1 * (event.delta / 120)), "units")
+
+    gantt_canvas.bind("<Shift-MouseWheel>", _on_shift_mousewheel)
+
+    # Linux support
+    gantt_canvas.bind("<Shift-Button-4>", lambda e: gantt_canvas.xview_scroll(-1, "units"))
+    gantt_canvas.bind("<Shift-Button-5>", lambda e: gantt_canvas.xview_scroll(1, "units"))
+
+    
 
     def parse_inputs():
         processes = []
@@ -207,7 +213,9 @@ def open_cpu_window(parent, go_back):
             try:
                 cs = int(cs_entry.get())
             except:
-                cs = 0
+                    cs = 0
+
+            cs = max(0, cs)
 
             # ================= ALGO =================
             if selected == "FCFS":
@@ -238,13 +246,13 @@ def open_cpu_window(parent, go_back):
             else:
                 raise ValueError("Invalid Algorithm Selected")
 
-            # ================= CONTEXT SWITCH (SAFE) =================
+            # ================= CONTEXT SWITCH =================
             if cs > 0:
                 timeline = apply_context_switch(timeline, cs)
                 result = recompute_metrics(result, timeline)
 
             # ================= METRICS =================
-            cpu_util, throughput = calculate_metrics(result, timeline)
+            cpu_util, throughput = cpu_utilization(result, timeline)
 
             # ================= OUTPUT =================
             output.delete("1.0", tk.END)
